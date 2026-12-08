@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Semaforo Cibo</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1f2937">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f3f4f6; color: #111827; }
+    header { background: #1f2937; color: #fff; padding: 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    main { max-width: 560px; margin: 0 auto; padding: 12px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 12px 4px; border: 0; border-radius: 10px; background: #e5e7eb; font-size: 1rem; cursor: pointer; }
+    .tab.attiva { background: #1f2937; color: #fff; }
+    .pannello { display: none; background: #fff; border-radius: 12px; padding: 14px; }
+    .pannello.attivo { display: block; }
+    button.primario { width: 100%; padding: 14px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-size: 1rem; margin-top: 8px; cursor: pointer; }
+    input, textarea { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid #d1d5db; border-radius: 8px; margin-top: 6px; }
+    label { display: block; margin-top: 10px; font-weight: 600; }
+    .riga { display: flex; gap: 8px; }
+    .riga input { flex: 1; }
+    .riga button { width: auto; margin-top: 6px; padding: 0 16px; }
+    #reader { width: 100%; margin-top: 10px; }
+    .piccolo { font-size: .85rem; color: #6b7280; }
+    .risultato { margin-top: 14px; background: #fff; border-radius: 12px; padding: 14px; }
+    .risultato:empty { display: none; }
+    .risultato h2, .risultato h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .badge { padding: 12px; border-radius: 10px; font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; }
+    .verde { background: #dcfce7; color: #166534; }
+    .giallo { background: #fef3c7; color: #92400e; }
+    .rosso { background: #fee2e2; color: #991b1b; }
+    .grigio { background: #e5e7eb; color: #374151; }
+    .carta { border-bottom: 1px solid #e5e7eb; padding: 10px 0; }
+    .carta:last-child { border-bottom: 0; }
+    footer { text-align: center; padding: 20px 12px; }
+  </style>
+</head>
+<body>
+  <header><h1>🚦 Semaforo Cibo</h1></header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab attiva" data-pannello="pCodice">▥ Codice</button>
+      <button class="tab" data-pannello="pFoto">📷 Foto</button>
+      <button class="tab" data-pannello="pTesto">✏️ Testo</button>
+    </div>
+
+    <!-- 1) Codice a barre -->
+    <section id="pCodice" class="pannello attivo">
+      <button id="btnScan" class="primario">Scansiona il codice a barre</button>
+      <div id="reader"></div>
+      <label for="eanManuale">Oppure scrivi il codice</label>
+      <div class="riga">
+        <input id="eanManuale" inputmode="numeric" placeholder="es. 8001234567890">
+        <button id="btnEAN" class="primario">Cerca</button>
+      </div>
+    </section>
+
+    <!-- 2) Foto tabella -->
+    <section id="pFoto" class="pannello">
+      <label for="foto">Fotografa la tabella nutrizionale</label>
+      <input id="foto" type="file" accept="image/*" capture="environment">
+      <p class="piccolo">Foto dritta, ben illuminata, senza riflessi.</p>
+      <p id="statoOCR" class="piccolo"></p>
+      <div id="conferma" hidden>
+        <label for="vSaturi">Grassi saturi (g per 100 g)</label>
+        <input id="vSaturi" inputmode="decimal">
+        <label for="vTrans">Grassi trans (g per 100 g, se c'è)</label>
+        <input id="vTrans" inputmode="decimal">
+        <label for="vFibre">Fibre (g per 100 g)</label>
+        <input id="vFibre" inputmode="decimal">
+        <label for="vIngredienti">Ingredienti (facoltativo, puoi incollarli)</label>
+        <textarea id="vIngredienti" rows="3"></textarea>
+        <button id="btnValutaFoto" class="primario">Valuta</button>
+      </div>
+    </section>
+
+    <!-- 3) Testo libero -->
+    <section id="pTesto" class="pannello">
+      <label for="testoCibo">Cosa vuoi mangiare?</label>
+      <input id="testoCibo" placeholder="es. carbonara, mozzarella, noci">
+      <button id="btnTesto" class="primario">Controlla</button>
+    </section>
+
+    <div id="risultato" class="risultato"></div>
+  </main>
+
+  <footer class="piccolo">Indicazioni orientative: non sostituiscono il parere del medico o del dietologo.</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+  <script src="config.js"></script>
+  <script src="foods.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
