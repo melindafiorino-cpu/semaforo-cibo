@@ -23,11 +23,14 @@ function valuta({ saturi, trans, fibre, ingredienti }) {
     livello = 2; motivi.push(`Contiene grassi trans: ${fmt(trans)} g per 100 g`);
   }
 
-  const ing = (ingredienti || "").toLowerCase();
-  if (ing) {
+  // Tolgo le negazioni ("non idrogenati", "ungehärtet", "nicht gehärtet")
+  const ing = (ingredienti || "").toLowerCase()
+    .replace(/non\s+idrogenat\w*/g, " ")
+    .replace(/(un|nicht\s+)geh(ä|ae)rtet\w*/g, " ");
+  if (ing.trim()) {
     const rossi = CONFIG.ingredientiRossi.filter((p) => ing.includes(p));
     const gialli = CONFIG.ingredientiGialli.filter((p) => ing.includes(p));
-    if (rossi.length) { livello = 2; motivi.push(`Negli ingredienti: grassi idrogenati`); }
+    if (rossi.length) { livello = 2; motivi.push(`Negli ingredienti: grassi idrogenati (gehärtet)`); }
     if (gialli.length) {
       livello = Math.max(livello ?? 0, 1);
       motivi.push(`Negli ingredienti: ${gialli.join(", ")}`);
@@ -124,7 +127,7 @@ async function cercaEAN(ean) {
   ean = String(ean).replace(/\D/g, "");
   if (ean.length < 8) { messaggio("Codice non valido."); return; }
   messaggio("Cerco il prodotto " + ean + "…");
-  const campi = "product_name,product_name_it,brands,nutriments,ingredients_text_it,ingredients_text";
+  const campi = "product_name,product_name_it,product_name_de,brands,nutriments,ingredients_text_it,ingredients_text_de,ingredients_text";
   try {
     const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${ean}.json?fields=${campi}`);
     const d = await r.json();
@@ -138,9 +141,10 @@ async function cercaEAN(ean) {
       saturi: num(n["saturated-fat_100g"]),
       trans: num(n["trans-fat_100g"]),
       fibre: num(n["fiber_100g"]),
-      ingredienti: p.ingredients_text_it || p.ingredients_text || ""
+      // tutte le lingue disponibili insieme: le parole chiave sono IT + DE
+      ingredienti: [p.ingredients_text_it, p.ingredients_text_de, p.ingredients_text].filter(Boolean).join(" | ")
     });
-    const nome = [p.product_name_it || p.product_name, p.brands].filter(Boolean).join(" – ");
+    const nome = [p.product_name_it || p.product_name_de || p.product_name, p.brands].filter(Boolean).join(" – ");
     mostraRisultato(nome || "Prodotto " + ean, ris, "Dati da Open Food Facts: se sembrano strani, controlla l'etichetta.");
   } catch (e) {
     messaggio("Errore di connessione. Riprova o usa la scheda 📷 Foto.");
@@ -159,11 +163,15 @@ function numeroDopo(testo, regex) {
 }
 
 function leggiTabella(testoGrezzo) {
-  const t = testoGrezzo.toLowerCase().replace(/\s+/g, " ");
+  // Tolgo i grassi INsaturi / UNgesättigte, che altrimenti verrebbero scambiati per saturi
+  const t = testoGrezzo.toLowerCase().replace(/\s+/g, " ")
+    .replace(/\w*insatur\w*/g, " ")
+    .replace(/\w*unges(ä|a|ae)ttig\w*/g, " ");
+  const N = "[^0-9]{0,30}(\\d+(?:[.,]\\d+)?)";
   return {
-    saturi: numeroDopo(t, /satur\w*[^0-9]{0,30}(\d+(?:[.,]\d+)?)/),
-    trans: numeroDopo(t, /trans\w*[^0-9]{0,30}(\d+(?:[.,]\d+)?)/),
-    fibre: numeroDopo(t, /fibr\w*[^0-9]{0,30}(\d+(?:[.,]\d+)?)/)
+    saturi: numeroDopo(t, new RegExp("(?:satur|ges(?:ä|a|ae)ttig)\\w*" + N)),
+    trans:  numeroDopo(t, new RegExp("trans\\w*" + N)),
+    fibre:  numeroDopo(t, new RegExp("(?:fibr|ballast)\\w*" + N))
   };
 }
 
@@ -173,7 +181,7 @@ document.getElementById("foto").addEventListener("change", async (ev) => {
   const stato = document.getElementById("statoOCR");
   stato.textContent = "Leggo la foto… (la prima volta ci mette un po')";
   try {
-    const { data } = await Tesseract.recognize(file, "ita", {
+    const { data } = await Tesseract.recognize(file, "deu+ita", {
       logger: (m) => { if (m.status === "recognizing text") stato.textContent = `Leggo la foto… ${Math.round(m.progress * 100)}%`; }
     });
     const v = leggiTabella(data.text);

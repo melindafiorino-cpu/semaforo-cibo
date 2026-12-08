@@ -13,9 +13,14 @@ const CONFIG = {
   fibreAlte: 6,
 
   // Parole nella lista ingredienti (minuscolo, basta una parte della parola)
-  ingredientiRossi: ["idrogenat"],
+  // Italiano + tedesco. "non idrogenati" / "ungehärtet" vengono ignorati.
+  ingredientiRossi: ["idrogenat", "gehärtet", "gehaertet"],
   ingredientiGialli: [
+    // italiano
     "palma", "palmisti", "cocco", "strutto", "lardo", "sego",
-    "burro", "panna", "grasso animale", "grassi vegetali"
+    "burro", "panna", "grasso animale", "grassi vegetali",
+    // tedesco
+    "palm", "kokos", "schmalz", "speck", "talg", "butter", "sahne", "rahm",
+    "tierisches fett", "pflanzliches fett", "pflanzliche fette", "pflanzenfett"
   ]
 };

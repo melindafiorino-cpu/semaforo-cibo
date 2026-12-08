@@ -1,6 +1,6 @@
 // Service worker: salva l'app nel telefono per farla aprire anche offline.
 // Quando aggiorni un file, cambia il numero di versione qui sotto (v1 -> v2).
-const CACHE = "semaforo-v1";
+const CACHE = "semaforo-v2";
 const FILES = ["./", "./index.html", "./app.js", "./config.js", "./foods.js",
                "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
